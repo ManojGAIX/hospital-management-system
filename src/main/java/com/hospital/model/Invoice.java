@@ -1,0 +1,43 @@
+package com.hospital.model;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+import com.hospital.enums.PaymentMode;
+
+@Entity
+@Table(name = "invoices")
+@Data
+public class Invoice {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String invoiceNumber;
+
+    private Long patientId;
+    
+    private Long visitId;
+    
+    private String mobileNo;
+
+    private String visitNumber;
+
+    private String patientName;
+    
+    private Double subtotal;
+    
+    private Double discount;
+
+    private Double totalAmount;
+
+    private LocalDateTime invoiceDate;
+
+    private String pdfPath;
+    
+    @Enumerated(EnumType.STRING)
+    private PaymentMode paymentMode;
+}

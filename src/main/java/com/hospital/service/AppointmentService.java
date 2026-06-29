@@ -1,0 +1,220 @@
+package com.hospital.service;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.hospital.dto.AppointmentDTO;
+import com.hospital.dto.AppointmentReceiptDTO;
+import com.hospital.exceptionHandler.ResourceNotFoundException;
+import com.hospital.mapper.AppointmentMapper;
+import com.hospital.model.Appointment;
+import com.hospital.model.AppointmentPayment;
+import com.hospital.model.Patient;
+import com.hospital.model.PatientVisit;
+import com.hospital.model.SystemConfig;
+import com.hospital.repository.AppointmentPaymentRepository;
+import com.hospital.repository.AppointmentRepository;
+import com.hospital.repository.PatientRepository;
+import com.hospital.repository.PatientVisitRepository;
+import com.hospital.repository.SystemConfigRepository;
+
+@Service
+public class AppointmentService {
+
+    @Autowired
+    private AppointmentRepository repo;
+
+    @Autowired
+    private PatientRepository patientRepo;
+    
+    @Autowired private PatientVisitRepository patientVisitRepo;
+    @Autowired private PatientVisitService visitService;
+    
+    @Autowired
+    private AppointmentPaymentRepository appointmentPaymentRepo;
+
+    @Autowired
+    private SystemConfigRepository configRepo;
+
+    public AppointmentDTO save(AppointmentDTO dto) {
+
+        Patient patient = patientRepo.findById(dto.getPatientId())
+                .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+
+        Appointment a = AppointmentMapper.toEntity(dto, patient);
+        
+        
+        patientVisitRepo.closeActiveVisits(dto.getPatientId());
+
+
+        // Create Visit
+        PatientVisit visit = new PatientVisit();
+        
+        visit.setPatientId(dto.getPatientId());
+        visit.setVisitNumber(
+                visitService.generateVisitNumber(dto.getPatientId()));
+        visit.setVisitDate(LocalDate.now());
+        visit.setVisitType("OP");	
+        visit.setDoctorName(dto.getDoctorName());
+        visit.setPatientName(patient.getName());
+        visit.setStatus("ACTIVE");
+        visit.setMobile(patient.getPhone());
+        a.setVisitNumber(visit.getVisitNumber());
+
+        patientVisitRepo.save(visit);
+
+        // Save Appointment
+        Appointment savedAppointment = repo.save(a);
+
+        double registrationFee = 0;
+        double consultationFee = 0;
+
+        // Save OPD Charges
+        List<SystemConfig> opdCharges =
+                configRepo.findByCategory("OPD");
+
+        for (SystemConfig config : opdCharges) {
+
+            double amount =
+                    Double.parseDouble(config.getConfigValue());
+
+            AppointmentPayment payment =
+                    new AppointmentPayment();
+
+            payment.setAppointmentId(savedAppointment.getId());
+            payment.setPatientId(dto.getPatientId());
+            payment.setChargeName(config.getConfigKey());
+            payment.setAmount(amount);
+            payment.setPaymentStatus("PAID");
+            payment.setPaymentDate(LocalDateTime.now());
+
+            appointmentPaymentRepo.save(payment);
+
+            // Capture amounts for PDF
+            if ("REGISTRATION_FEE".equalsIgnoreCase(config.getConfigKey())) {
+                registrationFee = amount;
+            }
+
+            if ("CONSULTATION_FEE".equalsIgnoreCase(config.getConfigKey())) {
+                consultationFee = amount;
+            }
+        }
+
+        AppointmentDTO response =
+                AppointmentMapper.toDTO(savedAppointment);
+
+        response.setPatientName(patient.getName());
+        response.setVisitNumber(visit.getVisitNumber());
+
+        response.setRegistrationFee(registrationFee);
+        response.setConsultationFee(consultationFee);
+
+        response.setPaymentDate(LocalDateTime.now());
+
+        return response;
+    }
+
+   
+    public List<AppointmentDTO> getAll() {
+        return repo.findAll().stream()
+                .map(AppointmentMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    public AppointmentDTO getById(Long id) {
+        Appointment a = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+
+        return AppointmentMapper.toDTO(a);
+    }
+
+    public AppointmentDTO update(Long id, AppointmentDTO dto) {
+        Appointment existing = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+
+        existing.setDate(dto.getDate());
+        existing.setDoctorName(dto.getDoctorName());
+        existing.setStatus(dto.getStatus());
+
+        return AppointmentMapper.toDTO(repo.save(existing));
+    }
+
+    public void delete(Long id) {
+        repo.deleteById(id);
+    }
+    
+    public AppointmentReceiptDTO getReceipt(
+            Long appointmentId) {
+
+        Appointment appointment =
+                repo.findById(appointmentId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Appointment not found"));
+
+        List<AppointmentPayment> payments =
+                appointmentPaymentRepo
+                        .findByAppointmentId(
+                                appointmentId);
+
+        double registrationFee = 0;
+        double consultationFee = 0;
+
+        LocalDateTime paymentDate = null;
+
+        for (AppointmentPayment payment : payments) {
+
+            if ("REGISTRATION_FEE".equalsIgnoreCase(
+                    payment.getChargeName())) {
+
+                registrationFee =
+                        payment.getAmount();
+            }
+
+            if ("CONSULTATION_FEE".equalsIgnoreCase(
+                    payment.getChargeName())) {
+
+                consultationFee =
+                        payment.getAmount();
+            }
+
+            paymentDate =
+                    payment.getPaymentDate();
+        }
+
+        AppointmentReceiptDTO dto =
+                new AppointmentReceiptDTO();
+
+        dto.setAppointmentId(
+                appointment.getId());
+
+        dto.setPatientId(
+                appointment.getPatient().getId());
+
+        dto.setPatientName(
+                appointment.getPatient().getName());
+
+        dto.setDoctorName(
+                appointment.getDoctorName());
+
+        dto.setVisitNumber(
+                appointment.getVisitNumber());
+
+        dto.setRegistrationFee(
+                registrationFee);
+
+        dto.setConsultationFee(
+                consultationFee);
+
+        dto.setPaymentDate(
+                paymentDate);
+
+        return dto;
+    }
+}
