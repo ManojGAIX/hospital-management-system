@@ -49,9 +49,7 @@ public class AppointmentService {
 
         Appointment a = AppointmentMapper.toEntity(dto, patient);
         
-        
         patientVisitRepo.closeActiveVisits(dto.getPatientId());
-
 
         // Create Visit
         PatientVisit visit = new PatientVisit();
@@ -60,7 +58,7 @@ public class AppointmentService {
         visit.setVisitNumber(
                 visitService.generateVisitNumber(dto.getPatientId()));
         visit.setVisitDate(LocalDate.now());
-        visit.setVisitType("OP");	
+        visit.setVisitType(dto.getVisitType() != null ? dto.getVisitType() : "New Patient");	
         visit.setDoctorName(dto.getDoctorName());
         visit.setPatientName(patient.getName());
         visit.setStatus("ACTIVE");
@@ -69,40 +67,75 @@ public class AppointmentService {
 
         patientVisitRepo.save(visit);
 
-        // Save Appointment
-        Appointment savedAppointment = repo.save(a);
+        // Compute Queue Number: count appointments for same doctor and same day
+        String datePart = dto.getDate().substring(0, Math.min(dto.getDate().length(), 10)); // e.g. "2026-07-03"
+        long queueNo = repo.findAll().stream()
+            .filter(app -> app.getDoctorName() != null && app.getDoctorName().equalsIgnoreCase(dto.getDoctorName()) &&
+                           app.getDate() != null && app.getDate().startsWith(datePart))
+            .count() + 1;
+        a.setQueueNumber((int) queueNo);
+        a.setVisitType(dto.getVisitType() != null ? dto.getVisitType() : "New Patient");
 
         double registrationFee = 0;
         double consultationFee = 0;
 
-        // Save OPD Charges
-        List<SystemConfig> opdCharges =
-                configRepo.findByCategory("OPD");
+        if (!"Follow-up".equalsIgnoreCase(dto.getVisitType())) {
+            // Save OPD Charges
+            List<SystemConfig> opdCharges =
+                    configRepo.findByCategory("OPD");
 
-        for (SystemConfig config : opdCharges) {
-
-            double amount =
-                    Double.parseDouble(config.getConfigValue());
-
-            AppointmentPayment payment =
-                    new AppointmentPayment();
-
-            payment.setAppointmentId(savedAppointment.getId());
-            payment.setPatientId(dto.getPatientId());
-            payment.setChargeName(config.getConfigKey());
-            payment.setAmount(amount);
-            payment.setPaymentStatus("PAID");
-            payment.setPaymentDate(LocalDateTime.now());
-
-            appointmentPaymentRepo.save(payment);
-
-            // Capture amounts for PDF
-            if ("REGISTRATION_FEE".equalsIgnoreCase(config.getConfigKey())) {
-                registrationFee = amount;
+            for (SystemConfig config : opdCharges) {
+                double amount =
+                        Double.parseDouble(config.getConfigValue());
+                if ("REGISTRATION_FEE".equalsIgnoreCase(config.getConfigKey())) {
+                    registrationFee = amount;
+                }
+                if ("CONSULTATION_FEE".equalsIgnoreCase(config.getConfigKey())) {
+                    consultationFee = amount;
+                }
             }
+        }
 
-            if ("CONSULTATION_FEE".equalsIgnoreCase(config.getConfigKey())) {
-                consultationFee = amount;
+        a.setRegistrationFee(registrationFee);
+        a.setConsultationFee(consultationFee);
+        a.setPaymentMode(dto.getPaymentMode() != null ? dto.getPaymentMode() : "CASH");
+
+        // Save Appointment
+        Appointment savedAppointment = repo.save(a);
+
+        if (!"Follow-up".equalsIgnoreCase(dto.getVisitType())) {
+            List<SystemConfig> opdCharges =
+                    configRepo.findByCategory("OPD");
+
+            for (SystemConfig config : opdCharges) {
+                double amount =
+                        Double.parseDouble(config.getConfigValue());
+
+                AppointmentPayment payment =
+                        new AppointmentPayment();
+
+                payment.setAppointmentId(savedAppointment.getId());
+                payment.setPatientId(dto.getPatientId());
+                payment.setChargeName(config.getConfigKey());
+                payment.setAmount(amount);
+                if (dto.getPaymentMode() != null && "PAY_LATER".equalsIgnoreCase(dto.getPaymentMode())) {
+                    payment.setPaymentStatus("UNPAID");
+                    payment.setPaymentDate(null);
+                } else {
+                    payment.setPaymentStatus("PAID");
+                    payment.setPaymentDate(LocalDateTime.now());
+                }
+                if (dto.getPaymentMode() != null) {
+                    try {
+                        payment.setPaymentMode(com.hospital.enums.PaymentMode.valueOf(dto.getPaymentMode().toUpperCase()));
+                    } catch (Exception e) {
+                        payment.setPaymentMode(com.hospital.enums.PaymentMode.CASH);
+                    }
+                } else {
+                    payment.setPaymentMode(com.hospital.enums.PaymentMode.CASH);
+                }
+
+                appointmentPaymentRepo.save(payment);
             }
         }
 
@@ -138,9 +171,26 @@ public class AppointmentService {
         Appointment existing = repo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
 
+        // Detect if doctor or date changed
+        boolean doctorOrDateChanged = existing.getDoctorName() == null || existing.getDate() == null ||
+                !existing.getDoctorName().equalsIgnoreCase(dto.getDoctorName()) ||
+                !existing.getDate().substring(0, Math.min(existing.getDate().length(), 10))
+                        .equals(dto.getDate().substring(0, Math.min(dto.getDate().length(), 10)));
+
         existing.setDate(dto.getDate());
         existing.setDoctorName(dto.getDoctorName());
         existing.setStatus(dto.getStatus());
+        existing.setVisitType(dto.getVisitType() != null ? dto.getVisitType() : "New Patient");
+
+        if (doctorOrDateChanged) {
+            String datePart = dto.getDate().substring(0, Math.min(dto.getDate().length(), 10));
+            long queueNo = repo.findAll().stream()
+                .filter(app -> app.getDoctorName() != null && app.getDoctorName().equalsIgnoreCase(dto.getDoctorName()) &&
+                               app.getDate() != null && app.getDate().startsWith(datePart) &&
+                               !app.getId().equals(id))
+                .count() + 1;
+            existing.setQueueNumber((int) queueNo);
+        }
 
         return AppointmentMapper.toDTO(repo.save(existing));
     }
@@ -214,6 +264,12 @@ public class AppointmentService {
 
         dto.setPaymentDate(
                 paymentDate);
+
+        dto.setVisitType(
+                appointment.getVisitType());
+
+        dto.setQueueNumber(
+                appointment.getQueueNumber());
 
         return dto;
     }

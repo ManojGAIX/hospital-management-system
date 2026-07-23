@@ -5,58 +5,109 @@ import com.hospital.model.Patient;
 
 public class PatientMapper {
 
-    // DTO → Entity
+    private PatientMapper() {
+    }
+
+    // ==========================================
+    // DTO -> ENTITY
+    // ==========================================
 
     public static Patient toEntity(PatientDTO dto) {
 
-        Patient p = new Patient();
+        if (dto == null) {
+            return null;
+        }
 
-        p.setId(dto.getId());
-        p.setPatientCode(dto.getPatientCode());
-        p.setName(dto.getName());
-        p.setAge(dto.getAge());
-        p.setGender(dto.getGender());
-        p.setPhone(dto.getPhone());
+        Patient patient = new Patient();
 
-        // =====================================
-        // NEW FIELDS
-        // =====================================
+        patient.setId(dto.getId());
+        patient.setPatientCode(dto.getPatientCode());
 
-        p.setDateOfBirth(dto.getDateOfBirth());
-        p.setEmail(dto.getEmail());
-        p.setAddress(dto.getAddress());
-        p.setCity(dto.getCity());
-        p.setState(dto.getState());
-        p.setPincode(dto.getPincode());
-        p.setRegistrationDate(dto.getRegistrationDate());
+        patient.setName(dto.getName());
+        patient.setAge(dto.getAge());
+        patient.setDateOfBirth(dto.getDateOfBirth());
+        patient.setGender(dto.getGender());
 
-        return p;
+        patient.setBloodGroup(dto.getBloodGroup());
+        patient.setMaritalStatus(dto.getMaritalStatus());
+        patient.setOccupation(dto.getOccupation());
+        patient.setNationality(dto.getNationality());
+
+        patient.setPhone(dto.getPhone());
+        patient.setEmail(dto.getEmail());
+
+        patient.setAddress(dto.getAddress());
+        patient.setCity(dto.getCity());
+        patient.setState(dto.getState());
+        patient.setPincode(dto.getPincode());
+
+        patient.setEmergencyContactName(dto.getEmergencyContactName());
+        patient.setEmergencyContactNumber(dto.getEmergencyContactNumber());
+
+        patient.setAllergies(dto.getAllergies());
+        patient.setChronicDiseases(dto.getChronicDiseases());
+        patient.setRemarks(dto.getRemarks());
+
+        patient.setActive(dto.getActive());
+
+        patient.setRegistrationDate(dto.getRegistrationDate());
+        patient.setCreatedAt(dto.getCreatedAt());
+        patient.setUpdatedAt(dto.getUpdatedAt());
+
+        patient.setCreatedBy(dto.getCreatedBy());
+        patient.setUpdatedBy(dto.getUpdatedBy());
+
+        return patient;
     }
 
-    // Entity → DTO
+    // ==========================================
+    // ENTITY -> DTO
+    // ==========================================
 
-    public static PatientDTO toDTO(Patient p) {
+    public static PatientDTO toDTO(Patient patient) {
+
+        if (patient == null) {
+            return null;
+        }
 
         PatientDTO dto = new PatientDTO();
 
-        dto.setId(p.getId());
-        dto.setPatientCode(p.getPatientCode());
-        dto.setName(p.getName());
-        dto.setAge(p.getAge());
-        dto.setGender(p.getGender());
-        dto.setPhone(p.getPhone());
+        dto.setId(patient.getId());
+        dto.setPatientCode(patient.getPatientCode());
 
-        // =====================================
-        // NEW FIELDS
-        // =====================================
+        dto.setName(patient.getName());
+        dto.setAge(patient.getAge());
+        dto.setDateOfBirth(patient.getDateOfBirth());
+        dto.setGender(patient.getGender());
 
-        dto.setDateOfBirth(p.getDateOfBirth());
-        dto.setEmail(p.getEmail());
-        dto.setAddress(p.getAddress());
-        dto.setCity(p.getCity());
-        dto.setState(p.getState());
-        dto.setPincode(p.getPincode());
-        dto.setRegistrationDate(p.getRegistrationDate());
+        dto.setBloodGroup(patient.getBloodGroup());
+        dto.setMaritalStatus(patient.getMaritalStatus());
+        dto.setOccupation(patient.getOccupation());
+        dto.setNationality(patient.getNationality());
+
+        dto.setPhone(patient.getPhone());
+        dto.setEmail(patient.getEmail());
+
+        dto.setAddress(patient.getAddress());
+        dto.setCity(patient.getCity());
+        dto.setState(patient.getState());
+        dto.setPincode(patient.getPincode());
+
+        dto.setEmergencyContactName(patient.getEmergencyContactName());
+        dto.setEmergencyContactNumber(patient.getEmergencyContactNumber());
+
+        dto.setAllergies(patient.getAllergies());
+        dto.setChronicDiseases(patient.getChronicDiseases());
+        dto.setRemarks(patient.getRemarks());
+
+        dto.setActive(patient.getActive());
+
+        dto.setRegistrationDate(patient.getRegistrationDate());
+        dto.setCreatedAt(patient.getCreatedAt());
+        dto.setUpdatedAt(patient.getUpdatedAt());
+
+        dto.setCreatedBy(patient.getCreatedBy());
+        dto.setUpdatedBy(patient.getUpdatedBy());
 
         return dto;
     }

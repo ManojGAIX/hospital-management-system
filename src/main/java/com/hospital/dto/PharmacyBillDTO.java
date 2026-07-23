@@ -25,6 +25,12 @@ public class PharmacyBillDTO {
     
     private String paymentMode;
 
+    private Double cashAmount;
+
+    private Double upiAmount;
+
+    private Double cardAmount;
+
     private List<Item> items;
 
     @Data

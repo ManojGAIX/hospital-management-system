@@ -49,4 +49,10 @@ public class PharmacySale {
     
     @Enumerated(EnumType.STRING)
     private PaymentMode paymentMode;
+
+    private Double cashAmount;
+
+    private Double upiAmount;
+
+    private Double cardAmount;
 }

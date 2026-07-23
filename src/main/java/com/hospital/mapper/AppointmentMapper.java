@@ -13,6 +13,11 @@ public class AppointmentMapper {
         a.setDoctorName(dto.getDoctorName());
         a.setStatus(dto.getStatus());
         a.setPatient(patient);
+        a.setVisitType(dto.getVisitType());
+        a.setQueueNumber(dto.getQueueNumber());
+        a.setPaymentMode(dto.getPaymentMode());
+        a.setRegistrationFee(dto.getRegistrationFee());
+        a.setConsultationFee(dto.getConsultationFee());
         return a;
     }
 
@@ -29,6 +34,12 @@ public class AppointmentMapper {
         dto.setPatientName(a.getPatient().getName());
 
         dto.setVisitNumber(a.getVisitNumber());
+        dto.setVisitType(a.getVisitType());
+        dto.setQueueNumber(a.getQueueNumber());
+        
+        dto.setPaymentMode(a.getPaymentMode());
+        dto.setRegistrationFee(a.getRegistrationFee());
+        dto.setConsultationFee(a.getConsultationFee());
 
         return dto;
     }

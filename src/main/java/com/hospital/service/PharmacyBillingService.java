@@ -15,6 +15,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
+import com.hospital.dto.PharmacySaleReportDTO;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class PharmacyBillingService {
@@ -61,11 +65,17 @@ public class PharmacyBillingService {
 
 		sale.setSaleDate(LocalDateTime.now());
 
-		prescriptionRepo.markAsBilled(dto.getVisitId());
+		if (dto.getVisitId() != null) {
+			prescriptionRepo.markAsBilled(dto.getVisitId());
+		}
 		
 		sale.setPaymentMode(
 		        PaymentMode.valueOf(
 		                dto.getPaymentMode()));
+
+		sale.setCashAmount(dto.getCashAmount());
+		sale.setUpiAmount(dto.getUpiAmount());
+		sale.setCardAmount(dto.getCardAmount());
 
 		PharmacySale savedSale = saleRepo.save(sale);
 
@@ -110,5 +120,29 @@ public class PharmacyBillingService {
 		}
 
 		return savedSale;
+	}
+
+	public List<PharmacySaleReportDTO> getSalesReport() {
+		List<PharmacySale> sales = saleRepo.findAll(Sort.by(Sort.Direction.DESC, "id"));
+		List<PharmacySaleReportDTO> report = new ArrayList<>();
+		for (PharmacySale sale : sales) {
+			List<PharmacySaleItem> items = itemRepo.findBySaleId(sale.getId());
+			for (PharmacySaleItem item : items) {
+				PharmacySaleReportDTO dto = new PharmacySaleReportDTO();
+				dto.setInvoiceNumber(sale.getInvoiceNumber());
+				dto.setPatientId(sale.getPatientId());
+				dto.setPatientName(sale.getPatientName());
+				dto.setMobile(sale.getMobile());
+				dto.setSaleDate(sale.getSaleDate());
+				dto.setMedicineName(item.getMedicineName());
+				dto.setQuantity(item.getQuantity());
+				dto.setUnitPrice(item.getUnitPrice());
+				dto.setSubtotal(item.getSubtotal());
+				dto.setBatchNo(item.getBatchNo());
+				dto.setExpiryDate(item.getExpiryDate());
+				report.add(dto);
+			}
+		}
+		return report;
 	}
 }

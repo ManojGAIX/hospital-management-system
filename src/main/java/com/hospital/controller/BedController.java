@@ -101,6 +101,8 @@ public class BedController {
         ipVisit.setPatientId(visit.getPatientId());
 
         ipVisit.setPatientName(visit.getPatientName());
+        
+        ipVisit.setMobile(visit.getMobile());
 
         ipVisit.setDoctorName(visit.getDoctorName());
 

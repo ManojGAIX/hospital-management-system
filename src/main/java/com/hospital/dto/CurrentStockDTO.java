@@ -20,4 +20,8 @@ public class CurrentStockDTO {
     private Double mrp;
 
     private Double stockValue;
+
+    private String itemCode;
+
+    private Double gstPercent;
 }

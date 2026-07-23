@@ -54,13 +54,17 @@ public class BillController {
     @PostMapping("/generate")
     public ResponseEntity<BillDTO> generateBill(
             @RequestBody BillGenerateRequest request) {
+    	
 
     	BillDTO dto = billingService.calculateDetailedBill(
                 request.getVisitId(),
                 request.getBedId(),
                 request.getAdditionalCharges(),
                 request.getSubtotal(),
-                request.getDiscount());
+                request.getDiscount(),
+                request.getPaymentMode());
+    	
+    	
 
         return ResponseEntity.ok(dto);
     }

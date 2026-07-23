@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.hospital.dto.PharmacyPurchaseReturnDTO;
 import com.hospital.model.PharmacyPurchaseReturn;
+import com.hospital.model.PharmacyPurchaseReturnItem;
 import com.hospital.service.PharmacyPurchaseReturnService;
 
 @RestController
@@ -30,5 +31,24 @@ public class PharmacyPurchaseReturnController {
     @GetMapping
     public List<PharmacyPurchaseReturn> getAll() {
         return service.getAll();
+    }
+
+    @GetMapping("/{id}/items")
+    public List<PharmacyPurchaseReturnItem> getItems(@PathVariable Long id) {
+        return service.getItems(id);
+    }
+
+    @PutMapping("/{id}")
+    public String update(
+            @PathVariable Long id,
+            @RequestBody PharmacyPurchaseReturnDTO dto) {
+        service.updateReturn(id, dto);
+        return "Purchase Return Updated";
+    }
+
+    @DeleteMapping("/{id}")
+    public String delete(@PathVariable Long id) {
+        service.deleteReturn(id);
+        return "Purchase Return Deleted";
     }
 }

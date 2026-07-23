@@ -12,5 +12,6 @@ public interface PharmacyPurchaseReturnItemRepository
 
     List<PharmacyPurchaseReturnItem>
     findByPurchaseReturnId(Long purchaseReturnId);
-    
+
+    void deleteByPurchaseReturnId(Long purchaseReturnId);
 }

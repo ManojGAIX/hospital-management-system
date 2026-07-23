@@ -50,6 +50,8 @@ public class BillingService {
 	
 	@Autowired InvoiceLineItemRepository lineItemRepo;
 	@Autowired PhysioSessionRepository physioRepo;
+	@Autowired private AppointmentRepository appointmentRepo;
+	@Autowired private AppointmentPaymentRepository appointmentPaymentRepo;
 
 	public BillDTO fetchInvoiceDetails(Long visitId, Long bedId) {
 
@@ -218,8 +220,32 @@ public class BillingService {
 		        .mapToDouble(BillDTO.LineItem::getSubtotal)
 		        .sum();
 
-		
-		
+		// ==========================================
+		// OPD CHARGES (UNPAID APPOINTMENT FEES)
+		// ==========================================
+		List<BillDTO.LineItem> opdLines = new ArrayList<>();
+		if (visit.getVisitNumber() != null) {
+			List<Appointment> apps = appointmentRepo.findByPatientIdOrderByIdDesc(patientId);
+			Appointment appointment = apps.stream()
+					.filter(a -> visit.getVisitNumber().equalsIgnoreCase(a.getVisitNumber()))
+					.findFirst()
+					.orElse(null);
+			if (appointment != null) {
+				List<AppointmentPayment> payments = appointmentPaymentRepo.findByAppointmentId(appointment.getId());
+				for (AppointmentPayment payment : payments) {
+					if ("UNPAID".equalsIgnoreCase(payment.getPaymentStatus()) || "PENDING".equalsIgnoreCase(payment.getPaymentStatus())) {
+						opdLines.add(new BillDTO.LineItem(
+								payment.getChargeName().replaceAll("_", " "),
+								payment.getAmount(),
+								1,
+								payment.getAmount()
+						));
+					}
+				}
+			}
+		}
+		dto.setOpdItems(opdLines);
+		Double opdTotal = opdLines.stream().mapToDouble(BillDTO.LineItem::getSubtotal).sum();
 		
 		// ==========================================
 		// FINAL TOTAL
@@ -233,14 +259,15 @@ public class BillingService {
 
 		dto.setDiscount(discount);
 
-		Double finalTotal = admissionFee + bedTotal + labTotal + medicineTotal + physioTotal - discount;
+		Double finalTotal = admissionFee + bedTotal + labTotal + medicineTotal + physioTotal + opdTotal - discount;
 
 		dto.setTotalAmount(finalTotal);
 
 		return dto;
 	}
 
-	public BillDTO calculateDetailedBill(Long visitId, Long bedId, List<AdditionalChargeDTO> additionalCharges, Double subtotal , Double discount) {
+	public BillDTO calculateDetailedBill(Long visitId, Long bedId, List<AdditionalChargeDTO> additionalCharges, 
+			Double subtotal , Double discount, String paymentMode) {
 
 		BillDTO dto = new BillDTO();
 		
@@ -479,18 +506,50 @@ public class BillingService {
 		            .mapToDouble(AdditionalChargeDTO::getAmount)
 		            .sum();
 		
-		
-		
+		// ==========================================
+		// OPD CHARGES (UNPAID APPOINTMENT FEES)
+		// ==========================================
+		List<BillDTO.LineItem> opdLines = new ArrayList<>();
+		if (visit.getVisitNumber() != null) {
+			List<Appointment> apps = appointmentRepo.findByPatientIdOrderByIdDesc(patientId);
+			Appointment appointment = apps.stream()
+					.filter(a -> visit.getVisitNumber().equalsIgnoreCase(a.getVisitNumber()))
+					.findFirst()
+					.orElse(null);
+			if (appointment != null) {
+				List<AppointmentPayment> payments = appointmentPaymentRepo.findByAppointmentId(appointment.getId());
+				for (AppointmentPayment payment : payments) {
+					if ("UNPAID".equalsIgnoreCase(payment.getPaymentStatus()) || "PENDING".equalsIgnoreCase(payment.getPaymentStatus())) {
+						opdLines.add(new BillDTO.LineItem(
+								payment.getChargeName().replaceAll("_", " "),
+								payment.getAmount(),
+								1,
+								payment.getAmount()
+						));
+						// Mark as paid
+						payment.setPaymentStatus("PAID");
+						payment.setPaymentDate(LocalDateTime.now());
+						try {
+							payment.setPaymentMode(PaymentMode.valueOf(paymentMode.toUpperCase()));
+						} catch (Exception e) {
+							payment.setPaymentMode(PaymentMode.CASH);
+						}
+						appointmentPaymentRepo.save(payment);
+					}
+				}
+			}
+		}
+		dto.setOpdItems(opdLines);
+		Double opdTotal = opdLines.stream().mapToDouble(BillDTO.LineItem::getSubtotal).sum();
 	
 		double calculatedSubtotal =
 		        medicineTotal +
 		        labTotal +
 		        physioTotal +
 		        bedTotal +
-		        admissionFee +
+		   //     admissionFee +
+		        opdTotal +
 		        additionalTotal;
-
-	//	dto.setSubtotal(calculatedSubtotal);
 
 		discount = discount == null ? 0.0 : discount;
 
@@ -526,7 +585,7 @@ public class BillingService {
 		
 		invoice.setPaymentMode(
 		        PaymentMode.valueOf(
-		                dto.getPaymentMode()));
+		        		paymentMode));
 
 		// PDF PATH
 
@@ -697,9 +756,20 @@ public class BillingService {
 					lineItemRepo.save(item);
 				}
 		}
-				
-				
-	
+		
+		// OPD CHARGES LINEITEM
+		if (dto.getOpdItems() != null) {
+			for (LineItem o : dto.getOpdItems()) {
+				InvoiceLineItem item = new InvoiceLineItem();
+				item.setInvoiceId(invoice.getId());
+				item.setItemType("OPD");
+				item.setItemName(o.getName());
+				item.setQuantity(1);
+				item.setUnitPrice(o.getUnitPrice());
+				item.setSubtotal(o.getSubtotal());
+				lineItemRepo.save(item);
+			}
+		}
 
 		// ==========================================
 		// CLOSE VISIT

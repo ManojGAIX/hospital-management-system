@@ -39,6 +39,8 @@ public class BillDTO {
     
     private List<LineItem> physioItems;
 
+    private List<LineItem> opdItems;
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor

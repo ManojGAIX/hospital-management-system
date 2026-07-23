@@ -2,6 +2,7 @@ package com.hospital.controller;
 
 import com.hospital.dto.PharmacyBillDTO;
 import com.hospital.dto.PharmacyInvoiceResponse;
+import com.hospital.dto.PharmacySaleReportDTO;
 import com.hospital.model.PharmacySale;
 import com.hospital.model.PharmacySaleItem;
 import com.hospital.repository.PharmacySaleItemRepository;
@@ -59,5 +60,10 @@ public class PharmacyBillingController {
         return new PharmacyInvoiceResponse(
                 invoice,
                 items);
+    }
+
+    @GetMapping("/sales-report")
+    public List<PharmacySaleReportDTO> getSalesReport() {
+        return service.getSalesReport();
     }
 }

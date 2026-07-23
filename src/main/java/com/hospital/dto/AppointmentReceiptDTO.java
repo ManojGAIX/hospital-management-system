@@ -22,4 +22,8 @@ public class AppointmentReceiptDTO {
     private Double consultationFee;
 
     private LocalDateTime paymentDate;
+
+    private String visitType;
+
+    private Integer queueNumber;
 }

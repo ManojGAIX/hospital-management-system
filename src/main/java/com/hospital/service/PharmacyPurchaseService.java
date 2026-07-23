@@ -136,6 +136,28 @@ public class PharmacyPurchaseService {
                     currentStock
                             + receivedStock);
 
+            if (row.getBatchNo() != null) {
+                medicine.setBatchNo(row.getBatchNo());
+            }
+            if (row.getExpiryDate() != null) {
+                medicine.setExpiryDate(row.getExpiryDate());
+            }
+            if (row.getPurchaseRate() != null) {
+                medicine.setPurchasePrice(row.getPurchaseRate());
+            }
+            if (row.getMrp() != null) {
+                medicine.setMrp(row.getMrp());
+            }
+            if (row.getGstPercent() != null) {
+                medicine.setGstPercent(row.getGstPercent());
+            }
+            if (row.getHsnCode() != null) {
+                medicine.setHsnCode(row.getHsnCode());
+            }
+            if (purchase.getSupplierName() != null) {
+                medicine.setSupplier(purchase.getSupplierName());
+            }
+
             medicineRepo.save(medicine);
         }
 

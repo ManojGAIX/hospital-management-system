@@ -12,12 +12,25 @@ public class Privilege {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String name;
+    // PATIENT, BILLING, PHARMACY, INVENTORY...
+    @Column(nullable = false, length = 50)
+    private String module;
 
+    // View Module, Add Patient, Edit Patient...
+    @Column(nullable = false, length = 100)
+    private String permissionName;
+
+    // PATIENT_VIEW, PATIENT_ADD...
+    @Column(nullable = false, unique = true, length = 100)
+    private String permissionCode;
+
+    // Optional navigation link
+    @Column(length = 150)
     private String pageLink;
 
-    public Privilege() {
-    }
+    // Display order inside the module
+    private Integer displayOrder = 0;
 
-    // getters setters
+    // Enable/Disable permission
+    private Boolean active = true;
 }

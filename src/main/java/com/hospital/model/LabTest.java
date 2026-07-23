@@ -35,6 +35,8 @@ public class LabTest {
 
     private String resultDate;
 
+    private String paymentMode;
+
     @Column(nullable = false)
     private Boolean billed = false;
 }

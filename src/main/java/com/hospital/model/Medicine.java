@@ -37,4 +37,38 @@ public class Medicine {
     private String batchNo;
     
     private String billNumber;
+
+    private String barcode;
+
+    private String genericName;
+
+    private String itemCode;
+
+    private String hsnCode;
+
+    private Double gstPercent = 0.0;
+
+    private String category;
+
+    private String unit;
+
+    private String supplier;
+
+    private LocalDate manufacturingDate;
+
+    private Double purchasePrice;
+
+    private Double mrp;
+
+    private Integer reorderLevel;
+
+    private String status = "Active";
+
+    private String rackLocation;
+
+    private String remarks;
+
+    private LocalDate createdDate = LocalDate.now();
+
+    private String updatedBy = "Admin";
 }

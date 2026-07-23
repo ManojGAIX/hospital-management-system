@@ -1,55 +1,71 @@
 package com.hospital.model;
 
-import jakarta.validation.constraints.*;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.hospital.util.PatientCodeGenerator;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
 @Entity
+@Table(name = "patient")
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Patient {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // =========================================
-    // BASIC DETAILS
-    // =========================================
+    // ==========================================
+    // PATIENT IDENTIFICATION
+    // ==========================================
 
-    @NotBlank(message = "Name is required")
+    @Column(unique = true)
+    private String patientCode;
+
+    // ==========================================
+    // BASIC INFORMATION
+    // ==========================================
+
+    @NotBlank(message = "Patient Name is required")
+    @Size(max = 100)
     private String name;
 
-    @Min(value = 0, message = "Age must be positive")
-    private int age;
+    @Min(value = 0)
+    @Max(value = 120)
+    private Integer age;
+
+    private LocalDate dateOfBirth;
 
     @NotBlank(message = "Gender is required")
     private String gender;
 
-    @Pattern(regexp = "\\d{10}", message = "Phone must be 10 digits")
+    private String bloodGroup;
+
+    private String maritalStatus;
+
+    private String occupation;
+
+    private String nationality = "Indian";
+    
+    // ==========================================
+    // CONTACT INFORMATION
+    // ==========================================
+
+    @Pattern(regexp = "\\d{10}", message = "Invalid Phone Number")
+    @Column(unique = true)
     private String phone;
 
-    // =========================================
-    // NEW FIELDS
-    // =========================================
-
-    private LocalDate dateOfBirth;
-    
-    // =========================
-    // AUTO GENERATED PRN
-    // =========================
-    
-    @Column(unique = true)
-    private String patientCode;
-
-    @Email(message = "Invalid email format")
+    @Email
     private String email;
 
     @Column(length = 500)
@@ -59,38 +75,109 @@ public class Patient {
 
     private String state;
 
+    @Pattern(regexp = "\\d{6}")
     private String pincode;
+
+    // ==========================================
+    // EMERGENCY CONTACT
+    // ==========================================
+
+    private String emergencyContactName;
+
+    @Pattern(regexp = "\\d{10}")
+    private String emergencyContactNumber;
+
+    // ==========================================
+    // MEDICAL INFORMATION
+    // ==========================================
+
+    private String allergies;
+
+    private String chronicDiseases;
+
+    private String remarks;
+
+    // ==========================================
+    // STATUS
+    // ==========================================
+
+    private Boolean active = true;
+    
+    // ==========================================
+    // AUDIT INFORMATION
+    // ==========================================
 
     private LocalDateTime registrationDate;
 
-    // =========================================
-    // RELATIONSHIP
-    // =========================================
+    private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
+
+    private String createdBy;
+
+    private String updatedBy;
+
+    // ==========================================
+    // RELATIONSHIPS
+    // ==========================================
 
     @JsonIgnore
-    @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL)
+    @OneToMany(
+        mappedBy = "patient",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
+    )
     private List<Appointment> appointments = new ArrayList<>();
 
-    // =========================================
-    // AUTO SET REGISTRATION DATE
-    // =========================================
+    // ==========================================
+    // ENTITY LIFECYCLE
+    // ==========================================
 
     @PrePersist
     public void prePersist() {
 
+        LocalDateTime now = LocalDateTime.now();
+
         if (registrationDate == null) {
-            registrationDate = LocalDateTime.now();
+            registrationDate = now;
+        }
+
+        createdAt = now;
+        updatedAt = now;
+
+        if (active == null) {
+            active = true;
         }
     }
 
-    // =========================================
-    // HELPER METHOD
-    // =========================================
+    @PreUpdate
+    public void preUpdate() {
 
-    public void addAppointment(Appointment a) {
+        updatedAt = LocalDateTime.now();
+    }
 
-        a.setPatient(this);
+    // ==========================================
+    // HELPER METHODS
+    // ==========================================
 
-        this.appointments.add(a);
+    public void addAppointment(Appointment appointment) {
+
+        appointment.setPatient(this);
+
+        appointments.add(appointment);
+    }
+
+    public void removeAppointment(Appointment appointment) {
+
+        appointments.remove(appointment);
+
+        appointment.setPatient(null);
+    }
+    
+    @PostPersist
+    public void generatePatientCode() {
+        if (patientCode == null) {
+            patientCode = PatientCodeGenerator.generate(id);
+        }
     }
 }

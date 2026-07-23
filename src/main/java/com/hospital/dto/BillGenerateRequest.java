@@ -16,4 +16,6 @@ public class BillGenerateRequest {
 	    private Double discount;
 
 	    private List<AdditionalChargeDTO> additionalCharges;
+	    
+	    private String paymentMode;
 }

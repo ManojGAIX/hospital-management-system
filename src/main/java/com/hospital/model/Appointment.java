@@ -18,11 +18,14 @@ public class Appointment {
     
     private Long visitId;
     private String visitNumber;
+    private String visitType;
+    private Integer queueNumber;
+
+    private String paymentMode;
+    private Double registrationFee;
+    private Double consultationFee;
     
     @ManyToOne
     @JoinColumn(name = "patient_id")
     private Patient patient;
-	
-    
-	
 }

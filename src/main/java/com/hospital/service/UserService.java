@@ -54,7 +54,7 @@ public class UserService {
 
         user.setRole(dto.getRole());
 
-        user.setStatus("ACTIVE");
+        user.setStatus(dto.getStatus());
 
         user.setCreatedBy("ADMIN");
 

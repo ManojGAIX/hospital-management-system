@@ -1,9 +1,7 @@
 package com.hospital.controller;
 
 import com.hospital.model.User;
-import com.hospital.model.Privilege;
 import com.hospital.repository.UserRepository;
-import com.hospital.repository.PrivilegeRepository; // Create if missing
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -20,9 +18,6 @@ public class UserController {
     private UserRepository userRepository;
 
     @Autowired
-    private PrivilegeRepository privilegeRepository;
-
-    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @GetMapping("/users")
@@ -30,10 +25,6 @@ public class UserController {
         return userRepository.findAll();
     }
 
-    @GetMapping("/privileges")
-    public List<Privilege> getAllPrivileges() {
-        return privilegeRepository.findAll();
-    }
 
     @PostMapping("/users")
     public User createUser(@RequestBody User user) {
@@ -71,6 +62,8 @@ public class UserController {
                 )
             );
         }
+        
+        user.setStatus(updatedUser.getStatus());
 
         user.setRole(updatedUser.getRole());
 

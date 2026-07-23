@@ -2,114 +2,227 @@ package com.hospital.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.hospital.dto.PatientDTO;
+import com.hospital.exceptionHandler.DuplicateResourceException;
 import com.hospital.exceptionHandler.ResourceNotFoundException;
 import com.hospital.mapper.PatientMapper;
-import com.hospital.model.Appointment;
 import com.hospital.model.Patient;
 import com.hospital.repository.PatientRepository;
+import com.hospital.util.PatientCodeGenerator;
 
 @Service
+@Transactional
 public class PatientService {
 
-    @Autowired
-    private PatientRepository repo;
-    
-    @Autowired PatientRepository patientRepository;	
+    private final PatientRepository patientRepository;
 
-    // ✅ SAVE
+    public PatientService(PatientRepository patientRepository) {
+        this.patientRepository = patientRepository;
+    }
+
+    // ==========================================
+    // REGISTER PATIENT
+    // ==========================================
+
     public PatientDTO save(PatientDTO dto) {
 
-        // Convert DTO → Entity
-        Patient p = PatientMapper.toEntity(dto);
+        validateDuplicatePhone(dto.getPhone(), null);
 
-        // 🔹 Handle Appointment relationship
-        if (p.getAppointments() != null) {
-            List<Appointment> list = p.getAppointments();
-            p.setAppointments(new ArrayList<>());
+        Patient patient = PatientMapper.toEntity(dto);
 
-            for (Appointment a : list) {
-                p.addAppointment(a); // sets patient
-            }
-        }
-        
-     // =========================
-        // REGISTRATION DATE
-        // =========================
+        patient.setPatientCode(null);
 
-        p.setRegistrationDate(LocalDateTime.now());
+        patient.setActive(true);
 
-        Patient saved = repo.save(p);
+        Patient savedPatient = patientRepository.save(patient);
 
-        // =========================
-        // AUTO GENERATE PRN
-        // =========================
+        savedPatient.setPatientCode(
+                PatientCodeGenerator.generate(savedPatient.getId())
+        );
 
-        String prn = "PRN" + String.format("%04d", saved.getId());
+        savedPatient = patientRepository.save(savedPatient);
 
-        saved.setPatientCode(prn);
+        return PatientMapper.toDTO(savedPatient);
+    }
 
-        saved = repo.save(saved);
+    // ==========================================
+    // GET ALL ACTIVE PATIENTS
+    // ==========================================
 
-        return PatientMapper.toDTO(saved);
+    public List<PatientDTO> getAll() {
+
+        return patientRepository.findByActiveTrue()
+                .stream()
+                .map(PatientMapper::toDTO)
+                .collect(Collectors.toList());
     }
     
-    public PatientDTO update(Long id, PatientDTO dto) {
+    // ==========================================
+    // GET PATIENT BY ID
+    // ==========================================
 
-        // 🔍 Fetch existing patient
-        Patient existing = repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+    public PatientDTO getById(Long id) {
 
-        // 🔄 Update fields (DO NOT create new object)
-        existing.setName(dto.getName());
-        existing.setAge(dto.getAge());
-        existing.setGender(dto.getGender());
-        existing.setPhone(dto.getPhone());
+        Patient patient = patientRepository.findByIdAndActiveTrue(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Patient not found with ID : " + id));
 
-        existing.setDateOfBirth(dto.getDateOfBirth());
-        existing.setEmail(dto.getEmail());
-        existing.setAddress(dto.getAddress());
-        existing.setCity(dto.getCity());
-        existing.setState(dto.getState());
-        existing.setPincode(dto.getPincode());
-        existing.setRegistrationDate(dto.getRegistrationDate());
-        
-        // ⚠️ Optional: handle relationships (skip for now if using simple DTO)
-        // If later you add AppointmentDTO, then update here
-
-        Patient updated = repo.save(existing);
-
-        // 🔁 Convert back to DTO
-        return PatientMapper.toDTO(updated);
+        return PatientMapper.toDTO(patient);
     }
 
-    // ✅ GET ALL
-    public List<PatientDTO> getAll() {
-        return repo.findAll()
+    // ==========================================
+    // UPDATE PATIENT
+    // ==========================================
+
+    public PatientDTO update(Long id, PatientDTO dto) {
+
+        Patient existingPatient = patientRepository.findByIdAndActiveTrue(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Patient not found with ID : " + id));
+
+        validateDuplicatePhone(dto.getPhone(), id);
+
+        existingPatient.setName(dto.getName());
+        existingPatient.setAge(dto.getAge());
+        existingPatient.setDateOfBirth(dto.getDateOfBirth());
+        existingPatient.setGender(dto.getGender());
+
+        existingPatient.setBloodGroup(dto.getBloodGroup());
+        existingPatient.setMaritalStatus(dto.getMaritalStatus());
+        existingPatient.setOccupation(dto.getOccupation());
+        existingPatient.setNationality(dto.getNationality());
+
+        existingPatient.setPhone(dto.getPhone());
+        existingPatient.setEmail(dto.getEmail());
+
+        existingPatient.setAddress(dto.getAddress());
+        existingPatient.setCity(dto.getCity());
+        existingPatient.setState(dto.getState());
+        existingPatient.setPincode(dto.getPincode());
+
+        existingPatient.setEmergencyContactName(dto.getEmergencyContactName());
+        existingPatient.setEmergencyContactNumber(dto.getEmergencyContactNumber());
+
+        existingPatient.setAllergies(dto.getAllergies());
+        existingPatient.setChronicDiseases(dto.getChronicDiseases());
+        existingPatient.setRemarks(dto.getRemarks());
+
+        existingPatient.setUpdatedBy(dto.getUpdatedBy());
+
+        Patient updatedPatient = patientRepository.save(existingPatient);
+
+        return PatientMapper.toDTO(updatedPatient);
+    }
+
+    // ==========================================
+    // SOFT DELETE PATIENT
+    // ==========================================
+
+    public void delete(Long id) {
+
+        Patient patient = patientRepository.findByIdAndActiveTrue(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Patient not found with ID : " + id));
+
+        patient.setActive(false);
+
+        patientRepository.save(patient);
+    }
+    
+    // ==========================================
+    // SEARCH PATIENTS
+    // ==========================================
+
+    public List<PatientDTO> searchPatients(String keyword) {
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getAll();
+        }
+
+        return patientRepository.searchPatients(keyword.trim())
                 .stream()
                 .map(PatientMapper::toDTO)
                 .collect(Collectors.toList());
     }
 
-    // ✅ GET BY ID
-    public PatientDTO getById(Long id) {
-        Patient p = repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+    // ==========================================
+    // GET PATIENT BY CODE
+    // ==========================================
 
-        return PatientMapper.toDTO(p);
+    public PatientDTO getByPatientCode(String patientCode) {
+
+        Patient patient = patientRepository.findByPatientCode(patientCode)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Patient not found with Code : " + patientCode));
+
+        return PatientMapper.toDTO(patient);
     }
 
-    // ✅ DELETE
-    public void delete(Long id) {
-        repo.deleteById(id);
+    // ==========================================
+    // DASHBOARD
+    // ==========================================
+
+    public long getTotalPatients() {
+        return patientRepository.countByActiveTrue();
     }
-    
-    
+
+    public long getMalePatients() {
+        return patientRepository.countByGenderIgnoreCaseAndActiveTrue("Male");
+    }
+
+    public long getFemalePatients() {
+        return patientRepository.countByGenderIgnoreCaseAndActiveTrue("Female");
+    }
+
+    public long getTodayRegistrations() {
+
+        LocalDate today = LocalDate.now();
+
+        LocalDateTime start = today.atStartOfDay();
+
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+
+        return patientRepository.countByRegistrationDateBetween(start, end);
+    }
+
+    public List<PatientDTO> getTodayPatients() {
+
+        LocalDate today = LocalDate.now();
+
+        LocalDateTime start = today.atStartOfDay();
+
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+
+        return patientRepository
+                .findByRegistrationDateBetween(start, end)
+                .stream()
+                .map(PatientMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    // ==========================================
+    // PRIVATE METHODS
+    // ==========================================
+
+    private void validateDuplicatePhone(String phone, Long patientId) {
+
+        if (phone == null || phone.isBlank()) {
+            return;
+        }
+
+        List<Patient> activePatients = patientRepository.findByPhoneAndActiveTrue(phone);
+        for (Patient existing : activePatients) {
+            if (patientId == null || !existing.getId().equals(patientId)) {
+                throw new DuplicateResourceException(
+                        "Mobile number already exists : " + phone);
+            }
+        }
+    }
 }

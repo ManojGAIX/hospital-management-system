@@ -1,6 +1,7 @@
 package com.hospital.security;
 
 import org.springframework.context.annotation.Bean;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -9,6 +10,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 
 import java.util.List;
 
@@ -21,8 +23,8 @@ public class SecurityConfig {
         CorsConfiguration configuration =
                 new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173"));
+        configuration.setAllowedOriginPatterns(
+                List.of("*"));
 
         configuration.setAllowedMethods(
                 List.of("*"));
@@ -53,28 +55,31 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
-                .requestMatchers(
-                        "/auth/**",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
-                        "/v3/api-docs/**"
-                ).permitAll()
+            	    .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
 
-                .requestMatchers("/api/**").permitAll()
+            	    .requestMatchers(
+            	            "/",
+            	            "/index.html",
+            	            "/assets/**",
+            	            "/api/**",
+            	            "/auth/**",
+            	            "/uploads/**",
+            	            "/swagger-ui/**",
+            	            "/swagger-ui.html",
+            	            "/v3/api-docs/**",
+            	            "/logo.png",
+            	            "/background.png",
+            	            "/favicon.svg",
+            	            "/icons.svg",
+            	            "/*.png",
+            	            "/*.jpg",
+            	            "/*.jpeg",
+            	            "/*.svg",
+            	            "/*.ico"
+            	    ).permitAll()
 
-                .requestMatchers("/uploads/**").permitAll()
-
-                .requestMatchers(
-                        "/",
-                        "/index.html",
-                        "/assets/**",
-                        "/*.js",
-                        "/*.css",
-                        "/favicon.ico"
-                ).permitAll()
-
-                .anyRequest().authenticated()
-            )
+            	    .anyRequest().authenticated()
+            	)	
 
             .addFilterBefore(
                     jwtFilter,
