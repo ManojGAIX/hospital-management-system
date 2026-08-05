@@ -28,8 +28,16 @@ public class PharmacyPurchaseController {
     @PostMapping
     public PharmacyPurchase save(
             @RequestBody PharmacyPurchaseDTO dto) {
-
+    	System.out.println("SAVE API CALLED");
         return service.savePurchase(dto);
+    }
+
+    @PutMapping("/{id}")
+    public PharmacyPurchase update(
+            @PathVariable Long id,
+            @RequestBody PharmacyPurchaseDTO dto) {
+
+        return service.updatePurchase(id, dto);
     }
 
     @GetMapping

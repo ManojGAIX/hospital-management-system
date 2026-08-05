@@ -118,7 +118,9 @@ public class BedController {
                 )
         );
 
-        patientVisitRepo.save(ipVisit);
+        //patientVisitRepo.save(ipVisit);
+        
+        PatientVisit savedIpVisit = patientVisitRepo.save(ipVisit);
 
         // =====================================
         // AUTO SET VALUES
@@ -129,11 +131,11 @@ public class BedController {
         );
         
         assignment.setVisitId(
-        		ipVisit.getId()
+        		savedIpVisit.getId()
         );
 
         assignment.setVisitNumber(
-        		ipVisit.getVisitNumber()
+        		savedIpVisit.getVisitNumber()
         );
 
         assignment.setPatientName(

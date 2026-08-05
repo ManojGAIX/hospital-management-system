@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -101,15 +102,19 @@ public class HrService {
     public void deleteDesignation(Long id) { designationRepo.deleteById(id); }
 
     public HrAttendance createAttendance(HrAttendance attendance) {
+        if (attendance.getAttendanceDate() == null) attendance.setAttendanceDate(LocalDate.now());
+        attendanceRepo.findFirstByEmployeeIdAndAttendanceDate(
+                attendance.getEmployeeId(), attendance.getAttendanceDate())
+                .ifPresent(existing -> attendance.setId(existing.getId()));
+
         HrEmployee employee = employeeRepo.findAll().stream()
-                .filter(row -> row.getEmployeeId().equals(attendance.getEmployeeId()))
+                .filter(row -> Objects.equals(row.getEmployeeId(), attendance.getEmployeeId()))
                 .findFirst()
                 .orElse(null);
         if (employee != null) {
             attendance.setEmployeeName(employee.getName());
             attendance.setDepartment(employee.getDepartment());
         }
-        if (attendance.getAttendanceDate() == null) attendance.setAttendanceDate(LocalDate.now());
         return attendanceRepo.save(attendance);
     }
 
@@ -140,7 +145,7 @@ public class HrService {
     }
     public List<List<Object>> getAttendanceRows() {
         return attendanceRepo.findAll().stream()
-                .map(row -> Arrays.asList((Object) row.getEmployeeId(), row.getEmployeeName(), row.getDepartment(), format(row.getInTime()), format(row.getOutTime()), row.getTotalHours(), row.getOvertime(), row.getStatus()))
+                .map(row -> Arrays.asList((Object) row.getEmployeeId(), row.getEmployeeName(), row.getDepartment(), format(row.getInTime()), format(row.getOutTime()), row.getTotalHours(), row.getOvertime(), row.getStatus(), format(row.getAttendanceDate())))
                 .toList();
     }
 

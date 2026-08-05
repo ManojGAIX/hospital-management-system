@@ -1,16 +1,20 @@
 package com.hospital.model;
 import jakarta.validation.constraints.*;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Data
-public class Appointment {
+@EqualsAndHashCode(callSuper = true)
+public class Appointment extends BaseEntity{
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
 
     private String date;
     private String doctorName;

@@ -2,16 +2,20 @@ package com.hospital.model;
 
 import java.time.LocalDate;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Data
-public class PharmacySaleItem {
+@EqualsAndHashCode(callSuper = true)
+public class PharmacySaleItem extends BaseEntity{
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
 
     // =========================
     // SALE

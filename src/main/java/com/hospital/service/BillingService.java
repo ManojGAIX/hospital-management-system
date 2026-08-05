@@ -136,9 +136,12 @@ public class BillingService {
 
 				if (bed != null) {
 
-					long days = ChronoUnit.DAYS.between(assign.getAdmissionDate(), LocalDate.now());
+					long days = ChronoUnit.DAYS.between(
+					        assign.getAdmissionDate(),
+					        LocalDate.now()
+					) + 1;
 
-					bedTotal = (days <= 0 ? 1 : days) * bed.getPricePerDay();
+					bedTotal = days * bed.getPricePerDay();
 				}
 			}
 		}

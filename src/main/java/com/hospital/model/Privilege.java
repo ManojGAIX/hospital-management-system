@@ -1,12 +1,16 @@
 package com.hospital.model;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Table(name = "privileges")
 @Data
-public class Privilege {
+@EqualsAndHashCode(callSuper = true)
+public class Privilege  extends BaseEntity{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

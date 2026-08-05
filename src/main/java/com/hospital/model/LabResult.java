@@ -1,16 +1,20 @@
 package com.hospital.model;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Table(name = "lab_results")
 @Data
-public class LabResult {
+@EqualsAndHashCode(callSuper = true)
+public class LabResult extends BaseEntity{
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
 
     private Long labTestId;
 

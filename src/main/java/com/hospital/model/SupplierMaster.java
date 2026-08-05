@@ -1,12 +1,16 @@
 package com.hospital.model;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Table(name = "supplier_master")
 @Data
-public class SupplierMaster {
+@EqualsAndHashCode(callSuper = true)
+public class SupplierMaster extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -1,5 +1,6 @@
 package com.hospital.controller;
 
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.hospital.dto.LoginRequest;
 import com.hospital.dto.LoginResponse;
 import com.hospital.exceptionHandler.ResourceNotFoundException;
+import com.hospital.model.Privilege;
 import com.hospital.model.User;
 import com.hospital.repository.UserRepository;
 import com.hospital.security.JwtUtil;
@@ -53,12 +55,21 @@ public class AuthController {
         response.setUsername(user.getUsername());
         response.setRole(user.getRole());
 
-        response.setPrivileges(
-                user.getPrivileges()
-                        .stream()
-                        .map(p -> p.getPageLink())
-                        .collect(Collectors.toList())
-        );
+        response.setPermissions(
+        	    user.getPrivileges()
+        	        .stream()
+        	        .map(Privilege::getPermissionCode)
+        	        .filter(Objects::nonNull)
+        	        .collect(Collectors.toList())
+        	);
+
+        	response.setPageLinks(
+        	    user.getPrivileges()
+        	        .stream()
+        	        .map(Privilege::getPageLink)
+        	        .filter(Objects::nonNull)
+        	        .collect(Collectors.toList())
+        	);
 
         return response;
     }

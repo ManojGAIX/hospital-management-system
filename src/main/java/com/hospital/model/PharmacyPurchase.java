@@ -3,19 +3,23 @@ package com.hospital.model;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Data
 @Table(name = "pharmacy_purchase")
-public class PharmacyPurchase {
+@EqualsAndHashCode(callSuper = true)
+public class PharmacyPurchase extends BaseEntity{
 	
 	// GRN GOODS RECIEPT NOTE
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
 
     private String grnNumber;
 

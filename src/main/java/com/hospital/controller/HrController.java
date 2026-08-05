@@ -81,6 +81,11 @@ public class HrController {
     @GetMapping("/attendance")
     public List<List<Object>> attendance() { return hrService.getAttendanceRows(); }
 
+    @PostMapping("/attendance")
+    public HrAttendance createAttendance(@RequestBody HrAttendance attendance) {
+        return hrService.createAttendance(attendance);
+    }
+
     @GetMapping("/leaves")
     public List<List<Object>> leaves() { return hrService.getLeaveRows(); }
 

@@ -11,6 +11,10 @@ public class LoginResponse {
     private String role;
 
     private List<String> privileges;
+    
+    private List<String> permissions;
+    private List<String> pageLinks;
+
 
     public LoginResponse() {
     }
@@ -45,6 +49,22 @@ public class LoginResponse {
 
 	public void setPrivileges(List<String> privileges) {
 		this.privileges = privileges;
+	}
+
+	public List<String> getPermissions() {
+		return permissions;
+	}
+
+	public void setPermissions(List<String> permissions) {
+		this.permissions = permissions;
+	}
+
+	public List<String> getPageLinks() {
+		return pageLinks;
+	}
+
+	public void setPageLinks(List<String> pageLinks) {
+		this.pageLinks = pageLinks;
 	}
 
     

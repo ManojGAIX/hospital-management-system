@@ -29,12 +29,18 @@ public class MedicineController {
 
     @PostMapping
     public Medicine createMedicine(@RequestBody Medicine medicine) {
+        if (medicine.getItemCode() == null || medicine.getItemCode().trim().isEmpty()) {
+            medicine.setItemCode(medicineService.generateItemCode(medicine.getMedicineName(), medicine.getBatchNo()));
+        }
         return repo.save(medicine);
     }
 
     @PutMapping("/{id}")
     public Medicine updateMedicine(@PathVariable Long id, @RequestBody Medicine medicine) {
         medicine.setId(id);
+        if (medicine.getItemCode() == null || medicine.getItemCode().trim().isEmpty()) {
+            medicine.setItemCode(medicineService.generateItemCode(medicine.getMedicineName(), medicine.getBatchNo()));
+        }
         return repo.save(medicine);
     }
 

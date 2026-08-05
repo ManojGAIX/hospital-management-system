@@ -1,18 +1,21 @@
 package com.hospital.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.hospital.common.BaseEntity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Table(name = "prescription_items")
 @Data
-public class PrescriptionItem {
+@EqualsAndHashCode(callSuper = true)
+public class PrescriptionItem extends BaseEntity{
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
 
     private Long medicineId;
 

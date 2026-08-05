@@ -2,22 +2,23 @@ package com.hospital.model;
 
 import java.time.LocalDate;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Table(name = "medicines")
 @Data
-public class Medicine {
+@EqualsAndHashCode(callSuper = true)
+public class Medicine extends BaseEntity{
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long id;
 
     private String medicineName;
 
@@ -68,7 +69,7 @@ public class Medicine {
 
     private String remarks;
 
-    private LocalDate createdDate = LocalDate.now();
-
-    private String updatedBy = "Admin";
+//    private LocalDate createdDate = LocalDate.now();
+//
+//    private String updatedBy = "Admin";
 }

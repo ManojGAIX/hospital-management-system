@@ -22,5 +22,34 @@ public class MedicineService {
 	    return list;
 	}
 
+	/**
+	 * Generate a stable item code from medicine name and batch.
+	 * Format: ITM-<ALPHANUM_UPPER_TRIMMED> (fallback ITM-MED)
+	 * If a collision exists for same batch, append a short timestamp suffix.
+	 */
+	public String generateItemCode(String medicineName, String batchNo) {
+		String name = (medicineName == null) ? "" : medicineName.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+		String batch = (batchNo == null) ? "" : batchNo.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+
+		String base = (name + batch);
+		if (base.length() > 18) base = base.substring(0, 18);
+		base = base.isEmpty() ? "MED" : base;
+
+		String code = "ITM-" + base;
+
+		// check for existing collision for same batch
+		try {
+			java.util.Optional<Medicine> exists = medicineRepo.findByItemCodeAndBatchNoIgnoreCase(code, batchNo);
+			if (exists != null && exists.isPresent()) {
+				String suffix = String.valueOf(System.currentTimeMillis() % 10000);
+				code = code + suffix;
+			}
+		} catch (Exception ex) {
+			// ignore repository problems and return code as-is
+		}
+
+		return code;
+	}
+
 }
 	

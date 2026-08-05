@@ -1,15 +1,19 @@
 package com.hospital.model;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Data
-public class InvoiceLineItem {
+@EqualsAndHashCode(callSuper = true)
+public class InvoiceLineItem extends BaseEntity{
 
-    @Id
-    @GeneratedValue
-    private Long id;
+//    @Id
+//    @GeneratedValue
+//    private Long id;
 
     private Long invoiceId;
 

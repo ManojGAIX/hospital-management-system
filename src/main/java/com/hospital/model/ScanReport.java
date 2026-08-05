@@ -1,12 +1,16 @@
 package com.hospital.model;
 
+import com.hospital.common.BaseEntity;
+
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 @Entity
 @Table(name = "scan_reports")
 @Data
-public class ScanReport {
+@EqualsAndHashCode(callSuper = true)
+public class ScanReport extends BaseEntity{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

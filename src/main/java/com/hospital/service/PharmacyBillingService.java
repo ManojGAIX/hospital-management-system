@@ -116,7 +116,9 @@ public class PharmacyBillingService {
 
 			medicine.setStockQuantity(currentStock - i.getQuantity());
 
-			medicineRepo.save(medicine);
+		//	medicineRepo.save(medicine);
+			
+			medicineRepo.saveAndFlush(medicine);
 		}
 
 		return savedSale;

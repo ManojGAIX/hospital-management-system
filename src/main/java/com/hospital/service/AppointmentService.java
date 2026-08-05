@@ -2,6 +2,7 @@ package com.hospital.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -79,8 +80,11 @@ public class AppointmentService {
         double registrationFee = 0;
         double consultationFee = 0;
 
-        if (!"Follow-up".equalsIgnoreCase(dto.getVisitType())) {
-            // Save OPD Charges
+        String visitType = dto.getVisitType() != null ? dto.getVisitType() : "New Patient";
+        boolean isPreFollowUp = "PRE Follow-up".equalsIgnoreCase(visitType);
+        boolean isFollowUp = "Follow-up".equalsIgnoreCase(visitType);
+
+        if (!isPreFollowUp && !isFollowUp) {
             List<SystemConfig> opdCharges =
                     configRepo.findByCategory("OPD");
 
@@ -94,6 +98,22 @@ public class AppointmentService {
                     consultationFee = amount;
                 }
             }
+        } else if (isFollowUp) {
+            Optional<PatientVisit> latestVisitOpt =
+                    patientVisitRepo.findTopByPatientIdOrderByIdDesc(dto.getPatientId());
+
+            if (latestVisitOpt.isPresent()) {
+                PatientVisit latestVisit = latestVisitOpt.get();
+                LocalDate lastVisitDate = latestVisit.getVisitDate();
+                LocalDate currentVisitDate = LocalDate.parse(dto.getDate().substring(0, 10));
+
+                if (lastVisitDate != null && currentVisitDate != null) {
+                    long daysDifference = ChronoUnit.DAYS.between(lastVisitDate, currentVisitDate);
+                    if (daysDifference >= 0 && daysDifference <= 15) {
+                        consultationFee = 100;
+                    }
+                }
+            }
         }
 
         a.setRegistrationFee(registrationFee);
@@ -103,7 +123,7 @@ public class AppointmentService {
         // Save Appointment
         Appointment savedAppointment = repo.save(a);
 
-        if (!"Follow-up".equalsIgnoreCase(dto.getVisitType())) {
+        if (!isPreFollowUp && !isFollowUp) {
             List<SystemConfig> opdCharges =
                     configRepo.findByCategory("OPD");
 
@@ -137,6 +157,24 @@ public class AppointmentService {
 
                 appointmentPaymentRepo.save(payment);
             }
+        } else if (isFollowUp) {
+            AppointmentPayment payment = new AppointmentPayment();
+            payment.setAppointmentId(savedAppointment.getId());
+            payment.setPatientId(dto.getPatientId());
+            payment.setChargeName("CONSULTATION_FEE");
+            payment.setAmount(consultationFee);
+            payment.setPaymentStatus("PAID");
+            payment.setPaymentDate(LocalDateTime.now());
+            if (dto.getPaymentMode() != null) {
+                try {
+                    payment.setPaymentMode(com.hospital.enums.PaymentMode.valueOf(dto.getPaymentMode().toUpperCase()));
+                } catch (Exception e) {
+                    payment.setPaymentMode(com.hospital.enums.PaymentMode.CASH);
+                }
+            } else {
+                payment.setPaymentMode(com.hospital.enums.PaymentMode.CASH);
+            }
+            appointmentPaymentRepo.save(payment);
         }
 
         AppointmentDTO response =
