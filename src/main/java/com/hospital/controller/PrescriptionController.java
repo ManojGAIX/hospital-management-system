@@ -27,6 +27,19 @@ public class PrescriptionController {
         return repo.findAll();
     }
 
+    @GetMapping("/{id}")
+    public Prescription getById(@PathVariable Long id) {
+        return repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Prescription not found"));
+    }
+
+    @GetMapping("/patient/{patientId}")
+    public List<Prescription> getByPatient(
+            @PathVariable Long patientId) {
+        return repo.findByPatientIdOrderByIdDesc(patientId);
+    }
+
     
     @PostMapping
     public Prescription create(

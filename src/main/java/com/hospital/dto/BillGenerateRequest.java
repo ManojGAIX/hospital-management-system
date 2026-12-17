@@ -18,4 +18,6 @@ public class BillGenerateRequest {
 	    private List<AdditionalChargeDTO> additionalCharges;
 	    
 	    private String paymentMode;
+
+	    private String idempotencyKey;
 }

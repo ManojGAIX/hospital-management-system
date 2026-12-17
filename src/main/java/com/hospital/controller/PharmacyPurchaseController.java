@@ -3,6 +3,7 @@ package com.hospital.controller;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.hospital.dto.PharmacyPurchaseDTO;
@@ -26,13 +27,32 @@ public class PharmacyPurchaseController {
     @Autowired PharmacyPurchaseItemRepository itemRepo;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     public PharmacyPurchase save(
             @RequestBody PharmacyPurchaseDTO dto) {
-    	System.out.println("SAVE API CALLED");
         return service.savePurchase(dto);
     }
 
+    @PostMapping("/drafts")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    public PharmacyPurchase saveDraft(@RequestBody PharmacyPurchaseDTO dto) {
+        return service.saveDraft(dto);
+    }
+
+    @PostMapping("/{id}/post")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    public PharmacyPurchase post(@PathVariable Long id) {
+        return service.postPurchase(id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    public PharmacyPurchase cancel(@PathVariable Long id) {
+        return service.cancelPurchase(id);
+    }
+
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     public PharmacyPurchase update(
             @PathVariable Long id,
             @RequestBody PharmacyPurchaseDTO dto) {
@@ -41,6 +61,7 @@ public class PharmacyPurchaseController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     public List<PharmacyPurchase> getAll() {
 
         return repo.findAll();
@@ -52,6 +73,7 @@ public class PharmacyPurchaseController {
 //    }
 
     @GetMapping("/{id}/items")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     public List<PharmacyPurchaseItem> getItems(
             @PathVariable Long id) {
 
@@ -59,9 +81,9 @@ public class PharmacyPurchaseController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     public void deletePurchase(
             @PathVariable Long id) {
-
-    	repo.deleteById(id);
+        service.deleteDraft(id);
     }
 }

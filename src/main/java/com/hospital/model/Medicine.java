@@ -69,6 +69,10 @@ public class Medicine extends BaseEntity{
 
     private String remarks;
 
+    public boolean hasActiveStatus() {
+        return status == null || status.isBlank() || "ACTIVE".equalsIgnoreCase(status.trim());
+    }
+
 //    private LocalDate createdDate = LocalDate.now();
 //
 //    private String updatedBy = "Admin";

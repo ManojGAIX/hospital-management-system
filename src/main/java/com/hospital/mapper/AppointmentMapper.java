@@ -18,6 +18,7 @@ public class AppointmentMapper {
         a.setPaymentMode(dto.getPaymentMode());
         a.setRegistrationFee(dto.getRegistrationFee());
         a.setConsultationFee(dto.getConsultationFee());
+        a.setIdempotencyKey(dto.getIdempotencyKey());
         return a;
     }
 
@@ -40,6 +41,7 @@ public class AppointmentMapper {
         dto.setPaymentMode(a.getPaymentMode());
         dto.setRegistrationFee(a.getRegistrationFee());
         dto.setConsultationFee(a.getConsultationFee());
+        dto.setIdempotencyKey(a.getIdempotencyKey());
 
         return dto;
     }

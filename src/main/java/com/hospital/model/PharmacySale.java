@@ -51,6 +51,7 @@ public class PharmacySale extends BaseEntity{
     private LocalDateTime saleDate;
     
     @Enumerated(EnumType.STRING)
+    @Column(name = "payment_mode", length = 30, columnDefinition = "VARCHAR(30)")
     private PaymentMode paymentMode;
 
     private Double cashAmount;
@@ -58,4 +59,13 @@ public class PharmacySale extends BaseEntity{
     private Double upiAmount;
 
     private Double cardAmount;
+
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+
+    private String issueCategory;
+
+    private String creditPersonName;
+
+    private String creditRemarks;
 }

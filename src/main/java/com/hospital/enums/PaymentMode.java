@@ -6,5 +6,6 @@ public enum PaymentMode {
     UPI,
     CARD,
     INSURANCE,
-    SPLIT
+    SPLIT,
+    CREDIT
 }

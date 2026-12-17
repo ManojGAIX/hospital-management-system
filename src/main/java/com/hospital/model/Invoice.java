@@ -43,4 +43,7 @@ public class Invoice extends BaseEntity{
     
     @Enumerated(EnumType.STRING)
     private PaymentMode paymentMode;
+
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
 }

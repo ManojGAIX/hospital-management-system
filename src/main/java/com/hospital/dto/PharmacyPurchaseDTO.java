@@ -45,6 +45,8 @@ public class PharmacyPurchaseDTO {
 
         private LocalDate expiryDate;
 
+        private String barcode;
+
         private Integer quantity;
 
         private Integer freeQuantity;

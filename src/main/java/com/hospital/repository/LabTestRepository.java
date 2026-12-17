@@ -24,4 +24,17 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
     
     List<LabTest> findByPatientIdOrderByIdDesc(
             Long patientId);
+
+    @Query("""
+            SELECT t FROM LabTest t
+            WHERE (:from IS NULL OR t.testDate >= :from)
+              AND (:to   IS NULL OR t.testDate <= :to)
+              AND (:testName IS NULL OR LOWER(COALESCE(t.testName,'')) = LOWER(:testName))
+              AND (:status   IS NULL OR LOWER(COALESCE(t.status,''))   = LOWER(:status))
+            """)
+    List<LabTest> findReportLabTests(
+            @Param("from") String from,
+            @Param("to") String to,
+            @Param("testName") String testName,
+            @Param("status") String status);
 }

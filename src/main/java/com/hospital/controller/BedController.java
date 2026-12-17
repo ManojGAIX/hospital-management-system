@@ -1,7 +1,10 @@
 package com.hospital.controller;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -120,7 +123,7 @@ public class BedController {
 
         //patientVisitRepo.save(ipVisit);
         
-        PatientVisit savedIpVisit = patientVisitRepo.save(ipVisit);
+        PatientVisit savedIpVisit = patientVisitRepo.saveAndFlush(ipVisit);
 
         // =====================================
         // AUTO SET VALUES
@@ -182,6 +185,40 @@ public class BedController {
         // USE THE SERVICE instead of the repo to trigger the calculation & status change
         Double billAmount = bedService.dischargePatient(bedId);
         return ResponseEntity.ok("Patient discharged. Total Bill: ₹" + billAmount);
+    }
+
+    @GetMapping("/discharged")
+    public List<Map<String, Object>> getDischargedPatients() {
+        List<BedAssignment> assignments = assignRepo.findByDischargeDateIsNotNullOrderByIdDesc();
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (BedAssignment ba : assignments) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", ba.getId());
+            row.put("patientId", ba.getPatientId());
+            row.put("patientName", ba.getPatientName());
+            row.put("visitId", ba.getVisitId());
+            row.put("visitNumber", ba.getVisitNumber());
+            row.put("admissionNumber", ba.getVisitNumber());
+            row.put("bedId", ba.getBedId());
+            row.put("admissionDate", ba.getAdmissionDate());
+            row.put("dischargeDate", ba.getDischargeDate());
+            row.put("dischargeStatus", "DISCHARGED");
+
+            if (ba.getVisitId() != null) {
+                patientVisitRepo.findById(ba.getVisitId()).ifPresent(v -> {
+                    row.put("doctorName", v.getDoctorName());
+                });
+            }
+            if (ba.getBedId() != null) {
+                bedRepo.findById(ba.getBedId()).ifPresent(b -> {
+                    row.put("bedNumber", b.getBedNumber());
+                    row.put("roomType", b.getRoomType());
+                });
+            }
+            result.add(row);
+        }
+        return result;
     }
 
 }

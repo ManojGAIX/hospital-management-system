@@ -29,6 +29,9 @@ public class Appointment extends BaseEntity{
     private Double registrationFee;
     private Double consultationFee;
     
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+    
     @ManyToOne
     @JoinColumn(name = "patient_id")
     private Patient patient;

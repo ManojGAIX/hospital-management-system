@@ -6,6 +6,8 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 import com.hospital.model.Medicine;
 
@@ -20,6 +22,38 @@ public interface MedicineRepository
            """)
     Optional<Medicine> findMedicineByName(
             @Param("medicineName") String medicineName);
+
+    @Query("""
+           SELECT m
+           FROM Medicine m
+           WHERE LOWER(TRIM(COALESCE(m.barcode, ''))) = LOWER(TRIM(:barcode))
+           """)
+    List<Medicine> findAllByBarcodeValueIgnoreCase(@Param("barcode") String barcode);
+
+    @Query("""
+           SELECT m
+           FROM Medicine m
+           WHERE LOWER(TRIM(COALESCE(m.medicineName, ''))) = LOWER(TRIM(:medicineName))
+             AND LOWER(TRIM(COALESCE(m.manufacturer, ''))) = LOWER(TRIM(:manufacturer))
+           """)
+    List<Medicine> findAllByMedicineNameAndManufacturerIgnoreCase(
+            @Param("medicineName") String medicineName,
+            @Param("manufacturer") String manufacturer);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM Medicine m WHERE m.id = :medicineId")
+    Optional<Medicine> findByIdForUpdate(@Param("medicineId") Long medicineId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+           SELECT m
+           FROM Medicine m
+           WHERE LOWER(TRIM(COALESCE(m.medicineName, ''))) = LOWER(TRIM(:medicineName))
+             AND LOWER(TRIM(COALESCE(m.batchNo, ''))) = LOWER(TRIM(:batchNo))
+           """)
+    List<Medicine> findAllByMedicineNameAndBatchNoForUpdate(
+            @Param("medicineName") String medicineName,
+            @Param("batchNo") String batchNo);
 
     @Query("""
            SELECT m

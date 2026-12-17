@@ -8,13 +8,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
+import org.springframework.http.HttpMethod;
 
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -57,11 +60,23 @@ public class SecurityConfig {
 
             	    .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
 
+            	    .requestMatchers(HttpMethod.GET, "/api/pharmacy/barcode/lookup/**")
+            	            .hasAnyRole("ADMIN", "STAFF")
+            	    .requestMatchers(HttpMethod.POST, "/api/pharmacy/barcode/lookup")
+            	            .hasAnyRole("ADMIN", "STAFF")
+            	    .requestMatchers("/api/pharmacy/barcode/**")
+            	            .hasRole("ADMIN")
+            	    .requestMatchers(
+            	            "/api/pharmacy-purchase",
+            	            "/api/pharmacy-purchase/**")
+            	            .hasAnyRole("ADMIN", "STAFF")
+
             	    .requestMatchers(
             	            "/",
             	            "/index.html",
             	            "/assets/**",
             	            "/api/**",
+            	            "/ws/**",
             	            "/auth/**",
             	            "/uploads/**",
             	            "/swagger-ui/**",

@@ -56,4 +56,11 @@ public class PharmacyPurchase extends BaseEntity{
     private String remarks;
 
     private LocalDateTime createdDate;
+
+    @Column(length = 20)
+    private String status = "POSTED";
+
+    private LocalDateTime postedAt;
+
+    private LocalDateTime cancelledAt;
 }

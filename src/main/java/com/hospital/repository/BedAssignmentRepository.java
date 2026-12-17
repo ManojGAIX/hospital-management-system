@@ -30,6 +30,8 @@ public interface BedAssignmentRepository extends JpaRepository<BedAssignment, Lo
     
     List<BedAssignment> findByPatientIdOrderByIdDesc(
             Long patientId);
+
+    List<BedAssignment> findByDischargeDateIsNotNullOrderByIdDesc();
     
 
 }

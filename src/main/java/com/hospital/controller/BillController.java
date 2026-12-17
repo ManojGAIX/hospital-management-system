@@ -62,7 +62,8 @@ public class BillController {
                 request.getAdditionalCharges(),
                 request.getSubtotal(),
                 request.getDiscount(),
-                request.getPaymentMode());
+                request.getPaymentMode(),
+                request.getIdempotencyKey());
     	
     	
 

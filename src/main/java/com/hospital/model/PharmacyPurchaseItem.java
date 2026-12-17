@@ -26,6 +26,8 @@ public class PharmacyPurchaseItem extends BaseEntity{
 
     private String batchNo;
 
+    private String barcode;
+
     private LocalDate expiryDate;
 
     private Integer quantity;

@@ -7,5 +7,8 @@ public class AdditionalChargeDTO {
 
     private String chargeName;
     private Double amount;
+    private Double unitAmount;
+    private Integer quantity;
+    private Integer qty;
 
 }

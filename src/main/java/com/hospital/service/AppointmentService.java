@@ -25,6 +25,8 @@ import com.hospital.repository.PatientRepository;
 import com.hospital.repository.PatientVisitRepository;
 import com.hospital.repository.SystemConfigRepository;
 
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
 public class AppointmentService {
 
@@ -43,7 +45,23 @@ public class AppointmentService {
     @Autowired
     private SystemConfigRepository configRepo;
 
+    @Transactional
     public AppointmentDTO save(AppointmentDTO dto) {
+        if (dto.getIdempotencyKey() != null && !dto.getIdempotencyKey().trim().isEmpty()) {
+            Optional<Appointment> existing = repo.findByIdempotencyKey(dto.getIdempotencyKey().trim());
+            if (existing.isPresent()) {
+                return AppointmentMapper.toDTO(existing.get());
+            }
+        } else if (dto.getPatientId() != null && dto.getDoctorName() != null && dto.getDate() != null) {
+            Optional<Appointment> recent = repo.findFirstByPatientIdAndDoctorNameAndDateOrderByIdDesc(
+                    dto.getPatientId(), dto.getDoctorName(), dto.getDate());
+            if (recent.isPresent()) {
+                Appointment app = recent.get();
+                if (app.getCreatedDate() != null && app.getCreatedDate().isAfter(LocalDateTime.now().minusSeconds(10))) {
+                    return AppointmentMapper.toDTO(app);
+                }
+            }
+        }
 
         Patient patient = patientRepo.findById(dto.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));

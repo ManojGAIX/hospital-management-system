@@ -34,4 +34,5 @@ public class AppointmentDTO {
     private Double consultationFee;
     private String paymentMode;
     private LocalDateTime paymentDate;
+    private String idempotencyKey;
 }

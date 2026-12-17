@@ -19,6 +19,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 import com.hospital.model.PrescriptionItem;
 
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
+
 @Service
 public class BillingService {
 
@@ -271,6 +274,31 @@ public class BillingService {
 
 	public BillDTO calculateDetailedBill(Long visitId, Long bedId, List<AdditionalChargeDTO> additionalCharges, 
 			Double subtotal , Double discount, String paymentMode) {
+		return calculateDetailedBill(visitId, bedId, additionalCharges, subtotal, discount, paymentMode, null);
+	}
+
+	@Transactional
+	public BillDTO calculateDetailedBill(Long visitId, Long bedId, List<AdditionalChargeDTO> additionalCharges, 
+			Double subtotal , Double discount, String paymentMode, String idempotencyKey) {
+
+		if (idempotencyKey != null && !idempotencyKey.trim().isEmpty()) {
+			Optional<Invoice> existing = invoiceRepository.findByIdempotencyKey(idempotencyKey.trim());
+			if (existing.isPresent()) {
+				Invoice inv = existing.get();
+				BillDTO existingDto = new BillDTO();
+				existingDto.setInvoiceNumber(inv.getInvoiceNumber());
+				existingDto.setVisitId(inv.getVisitId());
+				existingDto.setVisitNumber(inv.getVisitNumber());
+				existingDto.setPatientName(inv.getPatientName());
+				existingDto.setSubtotal(inv.getSubtotal());
+				existingDto.setDiscount(inv.getDiscount());
+				existingDto.setTotalAmount(inv.getTotalAmount());
+				if (inv.getPaymentMode() != null) {
+					existingDto.setPaymentMode(inv.getPaymentMode().name());
+				}
+				return existingDto;
+			}
+		}
 
 		BillDTO dto = new BillDTO();
 		
@@ -353,9 +381,15 @@ public class BillingService {
 
 				Bed bed = bedRepo.findById(bedId).orElseThrow(() -> new RuntimeException("Bed not found"));
 
-				long days = ChronoUnit.DAYS.between(assign.getAdmissionDate(), LocalDate.now());
+				if (bed != null) {
 
-				bedTotal = (days <= 0 ? 1 : days) * bed.getPricePerDay();
+					long days = ChronoUnit.DAYS.between(
+					        assign.getAdmissionDate(),
+					        LocalDate.now()
+					) + 1;
+
+					bedTotal = days * bed.getPricePerDay();
+				}
 			}  
 		}
 
@@ -506,7 +540,14 @@ public class BillingService {
 		Double additionalTotal = additionalCharges == null
 		        ? 0.0
 		        : additionalCharges.stream()
-		            .mapToDouble(AdditionalChargeDTO::getAmount)
+		            .mapToDouble(charge -> {
+		            	int quantity = getAdditionalChargeQuantity(charge);
+		            	Double unitAmount = charge.getUnitAmount();
+		            	Double amount = unitAmount != null
+		            	        ? unitAmount
+		            	        : charge.getAmount();
+		            	return (amount == null ? 0.0 : amount) * quantity;
+		            })
 		            .sum();
 		
 		// ==========================================
@@ -595,8 +636,9 @@ public class BillingService {
 		String filePath = "invoices/" + dto.getInvoiceNumber() + ".pdf";
 
 		invoice.setPdfPath(filePath);
+		invoice.setIdempotencyKey(idempotencyKey);
 
-		invoiceRepository.save(invoice);
+		Invoice savedInvoice = invoiceRepository.saveAndFlush(invoice);
 		
 		
 		
@@ -605,7 +647,7 @@ public class BillingService {
 
 		    InvoiceLineItem admission = new InvoiceLineItem();
 
-		    admission.setInvoiceId(invoice.getId());
+		    admission.setInvoiceId(savedInvoice.getId());
 		    admission.setItemType("ADMISSION");
 		    admission.setItemName("Admission Fee");
 		    admission.setUnitPrice(admissionFee);
@@ -633,7 +675,7 @@ public class BillingService {
 				
 				InvoiceLineItem bedLine = new InvoiceLineItem();
 
-				bedLine.setInvoiceId(invoice.getId());
+				bedLine.setInvoiceId(savedInvoice.getId());
 				bedLine.setItemType("BED");
 				bedLine.setItemName(bed.getBedNumber());
 
@@ -654,7 +696,7 @@ public class BillingService {
 		    InvoiceLineItem line =
 		            new InvoiceLineItem();
 
-		    line.setInvoiceId(invoice.getId());
+		    line.setInvoiceId(savedInvoice.getId());
 		    line.setItemType("LAB");
 		    line.setItemName(test.getTestName());
 
@@ -673,13 +715,18 @@ public class BillingService {
 		    for (AdditionalChargeDTO charge : additionalCharges) {
 
 		        InvoiceLineItem line = new InvoiceLineItem();
+		        int quantity = getAdditionalChargeQuantity(charge);
+		        Double unitPrice = charge.getUnitAmount() != null
+		        		? charge.getUnitAmount()
+		        		: charge.getAmount();
+		        Double lineSubtotal = (unitPrice == null ? 0.0 : unitPrice) * quantity;
 
-		        line.setInvoiceId(invoice.getId());
+		        line.setInvoiceId(savedInvoice.getId());
 		        line.setItemType("ADDITIONAL");
 		        line.setItemName(charge.getChargeName());
-		        line.setUnitPrice(charge.getAmount());
-		        line.setQuantity(1);
-		        line.setSubtotal(charge.getAmount());
+		        line.setUnitPrice(unitPrice);
+		        line.setQuantity(quantity);
+		        line.setSubtotal(lineSubtotal);
 
 		        lineItemRepo.save(line);
 		    }
@@ -714,7 +761,7 @@ public class BillingService {
 		            InvoiceLineItem line =
 		                    new InvoiceLineItem();
 
-		            line.setInvoiceId(invoice.getId());
+		            line.setInvoiceId(savedInvoice.getId());
 
 		            line.setItemType("MEDICINE");
 
@@ -744,7 +791,7 @@ public class BillingService {
 					InvoiceLineItem item =
 					        new InvoiceLineItem();
 
-					item.setInvoiceId(invoice.getId());
+					item.setInvoiceId(savedInvoice.getId());
 
 					item.setItemType("PHYSIOTHERAPY");
 
@@ -764,7 +811,7 @@ public class BillingService {
 		if (dto.getOpdItems() != null) {
 			for (LineItem o : dto.getOpdItems()) {
 				InvoiceLineItem item = new InvoiceLineItem();
-				item.setInvoiceId(invoice.getId());
+				item.setInvoiceId(savedInvoice.getId());
 				item.setItemType("OPD");
 				item.setItemName(o.getName());
 				item.setQuantity(1);
@@ -783,6 +830,13 @@ public class BillingService {
 		patientVisitRepo.save(visit);
 
 		return dto;
+	}
+
+	private int getAdditionalChargeQuantity(AdditionalChargeDTO charge) {
+		Integer quantity = charge.getQuantity() != null
+				? charge.getQuantity()
+				: charge.getQty();
+		return quantity == null || quantity < 1 ? 1 : quantity;
 	}
 	
 	public InvoiceDetailsDTO getInvoiceDetails(Long invoiceId) {

@@ -19,6 +19,11 @@ import java.util.List;
 import java.util.ArrayList;
 import com.hospital.dto.PharmacySaleReportDTO;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
+import java.util.Objects;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PharmacyBillingService {
@@ -35,9 +40,22 @@ public class PharmacyBillingService {
 	@Autowired
 	private PrescriptionRepository prescriptionRepo;
 
+	@Transactional
 	public PharmacySale saveBill(PharmacyBillDTO dto) {
+		if (dto == null || dto.getItems() == null || dto.getItems().isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one medicine is required");
+		}
+
+		if (dto.getIdempotencyKey() != null && !dto.getIdempotencyKey().trim().isEmpty()) {
+			Optional<PharmacySale> existing = saleRepo.findByIdempotencyKey(dto.getIdempotencyKey().trim());
+			if (existing.isPresent()) {
+				return existing.get();
+			}
+		}
 
 		PharmacySale sale = new PharmacySale();
+		sale.setIdempotencyKey(
+				dto.getIdempotencyKey() == null ? null : dto.getIdempotencyKey().trim());
 
 		// ==========================================
 		// GENERATE INVOICE NUMBER
@@ -55,27 +73,45 @@ public class PharmacyBillingService {
 
 		sale.setMobile(dto.getMobile());
 
-		sale.setSubtotal(dto.getSubtotal());
+		PaymentMode mode;
+		try {
+			mode = PaymentMode.valueOf(dto.getPaymentMode());
+		} catch (RuntimeException exception) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid payment mode", exception);
+		}
+		boolean isCredit = mode == PaymentMode.CREDIT;
 
-		sale.setDiscount(dto.getDiscount());
-
-		sale.setGstAmount(dto.getGstAmount());
-
-		sale.setFinalAmount(dto.getFinalAmount());
+		if (isCredit) {
+			sale.setSubtotal(0.0);
+			sale.setDiscount(0.0);
+			sale.setGstAmount(0.0);
+			sale.setFinalAmount(0.0);
+			sale.setCashAmount(0.0);
+			sale.setUpiAmount(0.0);
+			sale.setCardAmount(0.0);
+			sale.setIssueCategory(dto.getIssueCategory());
+			sale.setCreditPersonName(dto.getCreditPersonName());
+			sale.setCreditRemarks(dto.getCreditRemarks());
+		} else {
+			sale.setSubtotal(dto.getSubtotal());
+			sale.setDiscount(dto.getDiscount());
+			sale.setGstAmount(dto.getGstAmount());
+			sale.setFinalAmount(dto.getFinalAmount());
+			sale.setCashAmount(dto.getCashAmount());
+			sale.setUpiAmount(dto.getUpiAmount());
+			sale.setCardAmount(dto.getCardAmount());
+			sale.setIssueCategory(null);
+			sale.setCreditPersonName(null);
+			sale.setCreditRemarks(null);
+		}
 
 		sale.setSaleDate(LocalDateTime.now());
 
 		if (dto.getVisitId() != null) {
 			prescriptionRepo.markAsBilled(dto.getVisitId());
 		}
-		
-		sale.setPaymentMode(
-		        PaymentMode.valueOf(
-		                dto.getPaymentMode()));
 
-		sale.setCashAmount(dto.getCashAmount());
-		sale.setUpiAmount(dto.getUpiAmount());
-		sale.setCardAmount(dto.getCardAmount());
+		sale.setPaymentMode(mode);
 
 		PharmacySale savedSale = saleRepo.save(sale);
 
@@ -84,40 +120,48 @@ public class PharmacyBillingService {
 		// =====================================
 
 		for (PharmacyBillDTO.Item i : dto.getItems()) {
-
-			PharmacySaleItem item = new PharmacySaleItem();
-
-			item.setSaleId(savedSale.getId());
-
-			item.setMedicineId(i.getMedicineId());
-
-			item.setMedicineName(i.getMedicineName());
-
-			item.setQuantity(i.getQuantity());
-
-			item.setUnitPrice(i.getUnitPrice());
-
-			item.setGstPercent(i.getGstPercent());
-
-			item.setSubtotal(i.getSubtotal());
-
-			itemRepo.save(item);
-
-			// STOCK UPDATE
-
-			Medicine medicine = medicineRepo.findById(i.getMedicineId()).orElseThrow();
-
-			int currentStock = medicine.getStockQuantity();
-
-			if (currentStock < i.getQuantity()) {
-
-				throw new RuntimeException("Insufficient stock for " + medicine.getMedicineName());
+			if (i == null || i.getMedicineId() == null || i.getQuantity() == null || i.getQuantity() <= 0) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each bill item needs a medicine and positive quantity");
 			}
 
-			medicine.setStockQuantity(currentStock - i.getQuantity());
+			Medicine medicine = medicineRepo.findByIdForUpdate(i.getMedicineId())
+					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medicine not found"));
+			if (!medicine.hasActiveStatus()) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Medicine is inactive: " + medicine.getMedicineName());
+			}
+			if (medicine.getExpiryDate() != null && !medicine.getExpiryDate().isAfter(LocalDate.now())) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Selected batch is expired: " + medicine.getBatchNo());
+			}
+			if (i.getBatchNo() != null && !i.getBatchNo().isBlank()
+					&& !Objects.equals(
+							medicine.getBatchNo() == null ? "" : medicine.getBatchNo().trim().toLowerCase(),
+							i.getBatchNo().trim().toLowerCase())) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Selected batch does not match the medicine record");
+			}
+			if (i.getUnitPrice() == null || i.getUnitPrice() < 0) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Medicine price cannot be negative");
+			}
 
-		//	medicineRepo.save(medicine);
-			
+			int currentStock = medicine.getStockQuantity() == null ? 0 : medicine.getStockQuantity();
+			if (currentStock < i.getQuantity()) {
+				throw new ResponseStatusException(
+						HttpStatus.CONFLICT,
+						"Insufficient stock for " + medicine.getMedicineName() + " (batch " + medicine.getBatchNo() + ")");
+			}
+
+			PharmacySaleItem item = new PharmacySaleItem();
+			item.setSaleId(savedSale.getId());
+			item.setMedicineId(medicine.getId());
+			item.setMedicineName(medicine.getMedicineName());
+			item.setQuantity(i.getQuantity());
+			item.setBatchNo(medicine.getBatchNo());
+			item.setExpiryDate(medicine.getExpiryDate());
+			item.setUnitPrice(i.getUnitPrice());
+			item.setGstPercent(i.getGstPercent());
+			item.setSubtotal(i.getSubtotal());
+			itemRepo.save(item);
+
+			medicine.setStockQuantity(currentStock - i.getQuantity());
 			medicineRepo.saveAndFlush(medicine);
 		}
 

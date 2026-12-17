@@ -82,7 +82,9 @@ public class DefaultPrivileges {
 
     		new DefaultPrivilege("PHARMACY", "Pharmacy Billing", "PHARMACY_BILLING", "/PharmacyBilling", 2),
 
-    		new DefaultPrivilege("PHARMACY", "Pharmacy Billing History", "PHARMACY_HISTORY", "/PharmacyHistory", 3),
+    		new DefaultPrivilege("PHARMACY", "AI Pharmacy Intelligence", "AI_PHARMACY", "/ai-pharmacy", 3),
+
+    		new DefaultPrivilege("PHARMACY", "Pharmacy Billing History", "PHARMACY_HISTORY", "/PharmacyHistory", 4),
     		
     		
     		
@@ -143,7 +145,25 @@ public class DefaultPrivileges {
     		// SETTINGS
     		// ===============================
 
-    		new DefaultPrivilege("SETTINGS", "Settings Module", "SETTINGS_VIEW", "/settings", 1)   		
+    		new DefaultPrivilege("SETTINGS", "Settings Module", "SETTINGS_VIEW", "/settings", 1),
+
+    		// ===============================
+    		// OPD MANAGEMENT
+    		// ===============================
+
+    		new DefaultPrivilege("OPD_MANAGEMENT", "OPD Management Module", "OPD_VIEW", null, 1),
+
+    		new DefaultPrivilege("OPD_MANAGEMENT", "OPD Dashboard", "OPD_DASHBOARD", "/opd/dashboard", 2),
+
+    		new DefaultPrivilege("OPD_MANAGEMENT", "Queue Management", "OPD_QUEUE_MANAGEMENT", "/opd/queue", 3),
+
+		new DefaultPrivilege("OPD_MANAGEMENT", "Vitals & Triage", "OPD_VITALS_TRIAGE", "/opd/vitals-triage", 4),
+
+    		new DefaultPrivilege("OPD_MANAGEMENT", "Doctor Queue", "OPD_DOCTOR_QUEUE", "/opd/doctor-queue", 5),
+
+    		new DefaultPrivilege("OPD_MANAGEMENT", "Live Token Display", "OPD_TV_DISPLAY", "/opd/tv-display", 6),
+
+    		new DefaultPrivilege("OPD_MANAGEMENT", "Queue History", "OPD_QUEUE_HISTORY", "/opd/history", 7)
     		
     		
     		

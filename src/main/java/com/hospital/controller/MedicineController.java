@@ -29,6 +29,7 @@ public class MedicineController {
 
     @PostMapping
     public Medicine createMedicine(@RequestBody Medicine medicine) {
+        synchronizeActiveFlag(medicine);
         if (medicine.getItemCode() == null || medicine.getItemCode().trim().isEmpty()) {
             medicine.setItemCode(medicineService.generateItemCode(medicine.getMedicineName(), medicine.getBatchNo()));
         }
@@ -38,10 +39,18 @@ public class MedicineController {
     @PutMapping("/{id}")
     public Medicine updateMedicine(@PathVariable Long id, @RequestBody Medicine medicine) {
         medicine.setId(id);
+        synchronizeActiveFlag(medicine);
         if (medicine.getItemCode() == null || medicine.getItemCode().trim().isEmpty()) {
             medicine.setItemCode(medicineService.generateItemCode(medicine.getMedicineName(), medicine.getBatchNo()));
         }
         return repo.save(medicine);
+    }
+
+    private void synchronizeActiveFlag(Medicine medicine) {
+        if (medicine.getStatus() == null || medicine.getStatus().isBlank()) {
+            medicine.setStatus("Active");
+        }
+        medicine.setActive(medicine.hasActiveStatus());
     }
 
     @DeleteMapping("/{id}")

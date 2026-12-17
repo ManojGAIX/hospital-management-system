@@ -2,6 +2,7 @@ package com.hospital.dto;
 
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -31,6 +32,14 @@ public class PharmacyBillDTO {
 
     private Double cardAmount;
 
+    private String idempotencyKey;
+
+    private String issueCategory;
+
+    private String creditPersonName;
+
+    private String creditRemarks;
+
     private List<Item> items;
 
     @Data
@@ -47,5 +56,9 @@ public class PharmacyBillDTO {
         private Double gstPercent;
 
         private Double subtotal;
+        
+        private String batchNo;
+
+        private LocalDate expiryDate;
     }
 }
